@@ -1,0 +1,98 @@
+
+<style>
+  body { background: #232323; color: #fff; font-family: var(--font-sans); }
+  a { color: #7eb8f7; }
+  b { font-weight: 500; }
+  .container { padding: 1.5rem 1rem; max-width: 420px; margin: 0 auto; }
+  .label { font-size: 13px; color: #aaa; margin-bottom: 4px; }
+  .value-row { display: flex; align-items: center; gap: 12px; margin-bottom: 1.25rem; }
+  .value-row input[type=range] { flex: 1; accent-color: #7eb8f7; }
+  .val { font-size: 14px; font-weight: 500; min-width: 36px; text-align: right; color: #fff; }
+  .btn { flex: 1; padding: 10px 0; border-radius: 8px; border: 0.5px solid #555; background: #2e2e2e; color: #fff; font-size: 15px; font-weight: 500; cursor: pointer; transition: background 0.15s; }
+  .btn:hover { background: #3a3a3a; }
+  .status { margin-top: 1.25rem; padding: 12px 14px; border-radius: 8px; background: #2a2a2a; font-size: 13px; color: #ccc; border: 0.5px solid #3a3a3a; line-height: 1.8; }
+  .code-box { margin-top: 1rem; background: #1a1a1a; border-radius: 8px; border: 0.5px solid #3a3a3a; padding: 12px 14px; font-family: var(--font-mono); font-size: 12px; color: #d4d4d4; word-break: break-all; line-height: 1.6; }
+  .copy-btn { margin-top: 8px; font-size: 12px; padding: 5px 12px; cursor: pointer; }
+  h2 { font-size: 16px; font-weight: 500; margin: 0 0 1.25rem; color: #fff; }
+  .section-label { font-size: 11px; font-weight: 500; color: #888; text-transform: uppercase; letter-spacing: 0.07em; margin: 1.5rem 0 0.6rem; }
+  .embed-box { white-space: pre; margin-top: 1rem; background: #1a1a1a; border-radius: 8px; border: 0.5px solid #3a3a3a; padding: 12px 14px; font-family: var(--font-mono); font-size: 12px; color: #d4d4d4; word-break: break-all; line-height: 1.6; overflow-x: auto; }
+</style>
+
+<div class="container">
+  <h2><i class="ti ti-player-play" aria-hidden="true" style="margin-right:6px;font-size:16px;vertical-align:-2px;"></i>自動スクロール設定</h2>
+
+  <div class="label">スクロール速度（px/フレーム）</div>
+  <div class="value-row">
+    <input type="range" id="speed" min="0.3" max="3" step="0.1" value="0.8">
+    <span class="val" id="speedVal">0.8</span>
+  </div>
+
+  <div class="label">開始までの待機時間（秒）</div>
+  <div class="value-row">
+    <input type="range" id="delay" min="1" max="10" step="1" value="3">
+    <span class="val" id="delayVal">3秒</span>
+  </div>
+
+  <div class="section-label">生成されたブックマークレット</div>
+  <div class="code-box" id="codeBox"></div>
+  <button class="btn copy-btn" onclick="copyCode()"><i class="ti ti-copy" aria-hidden="true" style="margin-right:4px;"></i>コピー</button>
+
+  <div class="section-label">使い方</div>
+  <div class="status">
+    <b>① </b>上でコードをコピー<br>
+    <b>② </b>スマホのブラウザで自動スクロールさせたいサイトを開く<br>
+    <b>③ </b>アドレスバーに貼り付けて実行<br>
+    <b>④ </b>画面録画を開始 → 自動でスクロールが始まります
+  </div>
+
+  <div class="section-label">HTMLに直接埋め込む場合</div>
+  <div class="embed-box" id="embedBox"></div>
+  <button class="btn copy-btn" onclick="copyEmbed()"><i class="ti ti-copy" aria-hidden="true" style="margin-right:4px;"></i>埋め込みコードをコピー</button>
+</div>
+
+<script>
+  const speedEl = document.getElementById('speed');
+  const delayEl = document.getElementById('delay');
+  const speedVal = document.getElementById('speedVal');
+  const delayVal = document.getElementById('delayVal');
+  const codeBox = document.getElementById('codeBox');
+  const embedBox = document.getElementById('embedBox');
+
+  function genBookmarklet() {
+    const s = parseFloat(speedEl.value).toFixed(1);
+    const d = parseInt(delayEl.value) * 1000;
+    return `javascript:(function(){var s=${s},t=null;function sc(){window.scrollBy(0,s);if(window.innerHeight+window.scrollY<document.body.scrollHeight){t=requestAnimationFrame(sc)}};setTimeout(function(){t=requestAnimationFrame(sc)},${d})})();`;
+  }
+
+  function genEmbed() {
+    const s = parseFloat(speedEl.value).toFixed(1);
+    const d = parseInt(delayEl.value);
+    return `<style>::-webkit-scrollbar{display:none}html{scrollbar-width:none}</style>\n<script>\nwindow.addEventListener('load', function() {\n  setTimeout(function() {\n    function scroll() {\n      window.scrollBy(0, ${s});\n      if (window.innerHeight + window.scrollY\n          < document.body.scrollHeight) {\n        requestAnimationFrame(scroll);\n      }\n    }\n    requestAnimationFrame(scroll);\n  }, ${d}000);\n});\n<\/script>`;
+  }
+
+  function update() {
+    speedVal.textContent = parseFloat(speedEl.value).toFixed(1);
+    delayVal.textContent = delayEl.value + '秒';
+    codeBox.textContent = genBookmarklet();
+    embedBox.textContent = genEmbed();
+  }
+
+  speedEl.addEventListener('input', update);
+  delayEl.addEventListener('input', update);
+  update();
+
+  function copyCode() {
+    navigator.clipboard.writeText(genBookmarklet()).then(() => {
+      const btn = document.querySelectorAll('.copy-btn')[0];
+      btn.textContent = '✓ コピーしました';
+      setTimeout(() => { btn.innerHTML = '<i class="ti ti-copy" aria-hidden="true" style="margin-right:4px;"></i>コピー'; }, 1500);
+    });
+  }
+  function copyEmbed() {
+    navigator.clipboard.writeText(genEmbed()).then(() => {
+      const btn = document.querySelectorAll('.copy-btn')[1];
+      btn.textContent = '✓ コピーしました';
+      setTimeout(() => { btn.innerHTML = '<i class="ti ti-copy" aria-hidden="true" style="margin-right:4px;"></i>埋め込みコードをコピー'; }, 1500);
+    });
+  }
+</script>
